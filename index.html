@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockWise — ระบบจัดการสต๊อกสินค้า</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sidebar-w: 240px;
+  --topbar-h: 60px;
+  --bg: #f8f8f6;
+  --surface: #ffffff;
+  --border: #e8e8e4;
+  --border-strong: #d0d0c8;
+  --text-primary: #1a1a18;
+  --text-secondary: #6b6b65;
+  --text-muted: #9a9a92;
+  --accent: #2563eb;
+  --accent-light: #eff4ff;
+  --accent-hover: #1d4ed8;
+  --success: #16a34a;
+  --success-bg: #f0fdf4;
+  --warning: #d97706;
+  --warning-bg: #fffbeb;
+  --danger: #dc2626;
+  --danger-bg: #fef2f2;
+  --info: #0891b2;
+  --info-bg: #f0f9ff;
+  --radius: 8px;
+  --radius-sm: 4px;
+  --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,.08);
+  --font: 'IBM Plex Sans Thai', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); background: var(--bg); color: var(--text-primary); font-size: 14px; line-height: 1.5; }
+
+/* ── LOGIN ── */
+#loginScreen {
+  position: fixed; inset: 0; z-index: 9999;
+  background: #f8f8f6;
+  display: flex; align-items: center; justify-content: center;
+}
+.login-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 48px 40px; width: 380px;
+  box-shadow: var(--shadow-md);
+}
+.login-logo { font-size: 22px; font-weight: 600; letter-spacing: -.5px; margin-bottom: 6px; }
+.login-logo span { color: var(--accent); }
+.login-sub { color: var(--text-secondary); font-size: 13px; margin-bottom: 32px; }
+.login-card .form-label { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 4px; }
+.login-card .form-control {
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 9px 12px; font-size: 14px; font-family: var(--font);
+  transition: border-color .15s;
+}
+.login-card .form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+.btn-login {
+  width: 100%; padding: 10px; background: var(--accent); color: #fff;
+  border: none; border-radius: var(--radius-sm); font-weight: 500;
+  font-family: var(--font); cursor: pointer; transition: background .15s;
+  margin-top: 8px;
+}
+.btn-login:hover { background: var(--accent-hover); }
+.login-hint { font-size: 12px; color: var(--text-muted); margin-top: 16px; text-align: center; }
+
+/* ── LAYOUT ── */
+#app { display: none; }
+.sidebar {
+  position: fixed; top: 0; left: 0; bottom: 0; width: var(--sidebar-w);
+  background: var(--surface); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; z-index: 100;
+  transition: transform .25s;
+}
+.sidebar-brand {
+  height: var(--topbar-h); display: flex; align-items: center;
+  padding: 0 20px; border-bottom: 1px solid var(--border);
+  font-size: 16px; font-weight: 600; letter-spacing: -.3px;
+}
+.sidebar-brand span { color: var(--accent); }
+.sidebar-nav { flex: 1; padding: 12px 0; overflow-y: auto; }
+.nav-section { padding: 16px 20px 6px; font-size: 10px; font-weight: 600; letter-spacing: 1px; color: var(--text-muted); text-transform: uppercase; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 20px; cursor: pointer; color: var(--text-secondary);
+  transition: all .12s; font-size: 13.5px; border-radius: 0;
+  text-decoration: none;
+}
+.nav-item:hover { background: var(--bg); color: var(--text-primary); }
+.nav-item.active { background: var(--accent-light); color: var(--accent); font-weight: 500; }
+.nav-item i { font-size: 16px; width: 20px; text-align: center; }
+.sidebar-footer {
+  padding: 16px 20px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.user-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600; flex-shrink: 0;
+}
+.user-name { font-size: 13px; font-weight: 500; }
+.user-role { font-size: 11px; color: var(--text-muted); }
+
+.topbar {
+  position: fixed; top: 0; left: var(--sidebar-w); right: 0; height: var(--topbar-h);
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 24px; gap: 12px; z-index: 99;
+}
+.topbar-title { font-size: 15px; font-weight: 600; flex: 1; }
+.topbar-search {
+  position: relative; flex: 0 0 240px;
+}
+.topbar-search input {
+  width: 100%; padding: 7px 12px 7px 34px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 13px; font-family: var(--font); background: var(--bg);
+}
+.topbar-search input:focus { outline: none; border-color: var(--accent); background: #fff; }
+.topbar-search i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+.icon-btn {
+  width: 34px; height: 34px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  color: var(--text-secondary); transition: all .12s;
+}
+.icon-btn:hover { background: var(--bg); color: var(--text-primary); }
+.hamburger { display: none; }
+
+.main-content {
+  margin-left: var(--sidebar-w); padding-top: var(--topbar-h);
+  min-height: 100vh;
+}
+.page-body { padding: 24px; }
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── COMMON ── */
+.card-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px;
+  box-shadow: var(--shadow);
+}
+.section-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+.badge-status {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 20px; font-size: 11.5px; font-weight: 500;
+}
+.badge-ok    { background: var(--success-bg); color: var(--success); }
+.badge-low   { background: var(--warning-bg); color: var(--warning); }
+.badge-out   { background: var(--danger-bg);  color: var(--danger);  }
+.badge-in    { background: var(--info-bg);    color: var(--info);    }
+
+/* ── STAT CARDS ── */
+.stat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px;
+  box-shadow: var(--shadow);
+}
+.stat-label { font-size: 12px; color: var(--text-secondary); font-weight: 500; margin-bottom: 8px; letter-spacing: .2px; }
+.stat-value { font-size: 26px; font-weight: 600; letter-spacing: -.5px; line-height: 1; }
+.stat-sub { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+.stat-icon {
+  width: 36px; height: 36px; border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; float: right; margin-top: -2px;
+}
+
+/* ── TABLE ── */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  padding: 10px 14px; font-size: 11.5px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted);
+  border-bottom: 1px solid var(--border); background: var(--bg); text-align: left;
+  white-space: nowrap;
+}
+tbody tr { transition: background .1s; }
+tbody tr:hover { background: #fafaf8; }
+tbody td {
+  padding: 11px 14px; font-size: 13.5px; color: var(--text-primary);
+  border-bottom: 1px solid var(--border); vertical-align: middle;
+}
+.sku-code { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+.tbl-actions { display: flex; gap: 4px; }
+.tbl-btn {
+  width: 28px; height: 28px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; color: var(--text-secondary); transition: all .12s;
+}
+.tbl-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+.tbl-btn.danger:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-bg); }
+
+/* ── BUTTONS ── */
+.btn-primary-sm {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; background: var(--accent); color: #fff;
+  border: none; border-radius: var(--radius-sm); font-size: 13px;
+  font-family: var(--font); font-weight: 500; cursor: pointer; transition: background .12s;
+}
+.btn-primary-sm:hover { background: var(--accent-hover); }
+.btn-outline-sm {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; background: none; color: var(--text-secondary);
+  border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px;
+  font-family: var(--font); font-weight: 500; cursor: pointer; transition: all .12s;
+}
+.btn-outline-sm:hover { border-color: var(--border-strong); color: var(--text-primary); background: var(--bg); }
+.btn-danger-sm {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; background: var(--danger); color: #fff;
+  border: none; border-radius: var(--radius-sm); font-size: 13px;
+  font-family: var(--font); font-weight: 500; cursor: pointer; transition: background .12s;
+}
+.btn-danger-sm:hover { background: #b91c1c; }
+
+/* ── PAGE HEADER ── */
+.page-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 20px;
+}
+.page-header-left h2 { font-size: 18px; font-weight: 600; }
+.page-header-left p { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+.header-actions { display: flex; gap: 8px; align-items: center; }
+
+/* ── FILTER BAR ── */
+.filter-bar {
+  display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center;
+}
+.filter-bar input, .filter-bar select {
+  padding: 7px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 13px; font-family: var(--font); background: var(--surface);
+  color: var(--text-primary);
+}
+.filter-bar input:focus, .filter-bar select:focus { outline: none; border-color: var(--accent); }
+.filter-bar input { min-width: 220px; }
+
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.35);
+  z-index: 1000; display: none; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.modal-overlay.show { display: flex; }
+.modal-box {
+  background: var(--surface); border-radius: var(--radius);
+  width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,.15);
+}
+.modal-header {
+  padding: 18px 24px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.modal-header h5 { font-size: 15px; font-weight: 600; }
+.modal-close { background: none; border: none; cursor: pointer; font-size: 18px; color: var(--text-muted); padding: 0; }
+.modal-close:hover { color: var(--text-primary); }
+.modal-body { padding: 24px; }
+.modal-footer {
+  padding: 16px 24px; border-top: 1px solid var(--border);
+  display: flex; justify-content: flex-end; gap: 8px;
+}
+.form-label-sm { font-size: 12px; font-weight: 500; color: var(--text-secondary); margin-bottom: 4px; display: block; }
+.form-ctrl {
+  width: 100%; padding: 8px 12px; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); font-size: 13.5px; font-family: var(--font);
+  transition: border-color .15s; background: var(--surface);
+}
+.form-ctrl:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.08); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-group { margin-bottom: 14px; }
+
+/* ── CHART ── */
+.chart-container { position: relative; height: 220px; }
+canvas { max-width: 100%; }
+
+/* ── MINI CHART ── */
+.sparkline { display: flex; align-items: flex-end; gap: 3px; height: 40px; }
+.spark-bar { flex: 1; background: var(--accent-light); border-radius: 2px 2px 0 0; transition: background .12s; min-height: 4px; }
+.spark-bar:hover { background: var(--accent); }
+
+/* ── STOCK MOVEMENT TABLE ── */
+.movement-type { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 500; }
+.mvt-in  { color: var(--success); }
+.mvt-out { color: var(--danger); }
+
+/* ── TOAST ── */
+.toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast-msg {
+  background: var(--text-primary); color: #fff; padding: 10px 16px;
+  border-radius: var(--radius-sm); font-size: 13px; box-shadow: var(--shadow-md);
+  animation: slideIn .2s ease; display: flex; align-items: center; gap: 8px;
+}
+.toast-msg.success { background: var(--success); }
+.toast-msg.error { background: var(--danger); }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* ── PRODUCT IMAGE ── */
+.prod-thumb {
+  width: 36px; height: 36px; border-radius: var(--radius-sm);
+  object-fit: cover; border: 1px solid var(--border);
+  background: var(--bg); display: flex; align-items: center; justify-content: center;
+  font-size: 18px; color: var(--text-muted);
+}
+.prod-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-sm); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 1024px) {
+  .stat-grid { grid-template-columns: repeat(2,1fr); }
+}
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-md); }
+  .topbar { left: 0; }
+  .main-content { margin-left: 0; }
+  .hamburger { display: flex; }
+  .topbar-search { flex: 1; }
+  .stat-grid { grid-template-columns: repeat(2,1fr); gap: 12px; }
+  .page-body { padding: 16px; }
+  .form-row { grid-template-columns: 1fr; }
+  .page-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+}
+@media (max-width: 480px) {
+  .stat-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* ── OVERLAY for mobile sidebar ── */
+#sidebarOverlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 99;
+}
+#sidebarOverlay.show { display: block; }
+
+/* progress bar for stock */
+.stock-bar-wrap { display: flex; align-items: center; gap: 8px; }
+.stock-bar { flex: 1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.stock-bar-fill { height: 100%; border-radius: 2px; transition: width .3s; }
+
+/* report card */
+.report-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 24px; }
+.report-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px;
+  display: flex; align-items: flex-start; gap: 14px; cursor: pointer; transition: border-color .15s;
+}
+.report-card:hover { border-color: var(--accent); }
+.report-icon {
+  width: 40px; height: 40px; border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 19px; flex-shrink: 0;
+}
+.report-card h6 { font-size: 13.5px; font-weight: 600; margin-bottom: 3px; }
+.report-card p { font-size: 12px; color: var(--text-secondary); }
+@media (max-width: 768px) { .report-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .report-grid { grid-template-columns: 1fr; } }
+
+/* empty state */
+.empty-state { text-align: center; padding: 48px 24px; color: var(--text-muted); }
+.empty-state i { font-size: 40px; margin-bottom: 12px; display: block; }
+.empty-state p { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">Stock<span>Wise</span></div>
+    <div class="login-sub">ระบบจัดการสต๊อกสินค้า</div>
+    <div class="mb-3">
+      <label class="form-label">ชื่อผู้ใช้งาน</label>
+      <input type="text" class="form-control" id="loginUser" placeholder="admin" value="admin">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">รหัสผ่าน</label>
+      <input type="password" class="form-control" id="loginPass" placeholder="••••••••" value="1234">
+    </div>
+    <button class="btn-login" onclick="doLogin()">เข้าสู่ระบบ</button>
+    <div class="login-hint">ทดสอบ: admin / 1234 &nbsp;|&nbsp; staff / 1234</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">Stock<span>Wise</span></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">หน้าหลัก</div>
+      <a class="nav-item active" onclick="showPage('dashboard',this)"><i class="bi bi-grid-1x2"></i> แดชบอร์ด</a>
+      <div class="nav-section">สินค้า</div>
+      <a class="nav-item" onclick="showPage('products',this)"><i class="bi bi-box-seam"></i> จัดการสินค้า</a>
+      <a class="nav-item" onclick="showPage('stockin',this)"><i class="bi bi-arrow-down-circle"></i> รับสินค้าเข้า</a>
+      <a class="nav-item" onclick="showPage('stockout',this)"><i class="bi bi-arrow-up-circle"></i> เบิกสินค้าออก</a>
+      <div class="nav-section">ข้อมูล</div>
+      <a class="nav-item" onclick="showPage('reports',this)"><i class="bi bi-bar-chart-line"></i> รายงาน</a>
+      <a class="nav-item" onclick="showPage('history',this)"><i class="bi bi-clock-history"></i> ประวัติการเคลื่อนไหว</a>
+      <div class="nav-section">ระบบ</div>
+      <a class="nav-item" onclick="showPage('users',this)"><i class="bi bi-people"></i> ผู้ใช้งาน</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-avatar" id="avatarInitial">A</div>
+      <div>
+        <div class="user-name" id="userDisplayName">Admin</div>
+        <div class="user-role" id="userDisplayRole">ผู้ดูแลระบบ</div>
+      </div>
+      <button class="icon-btn ms-auto" onclick="doLogout()" title="ออกจากระบบ"><i class="bi bi-box-arrow-right"></i></button>
+    </div>
+  </aside>
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <button class="icon-btn hamburger me-2" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+    <div class="topbar-title" id="topbarTitle">แดชบอร์ด</div>
+    <div class="topbar-search">
+      <i class="bi bi-search"></i>
+      <input type="text" placeholder="ค้นหาสินค้า..." id="globalSearch" oninput="globalSearchFn(this.value)">
+    </div>
+    <button class="icon-btn" title="แจ้งเตือน" onclick="showPage('reports', document.querySelector('.nav-item:nth-of-type(6)'))">
+      <i class="bi bi-bell"></i>
+    </button>
+  </header>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <div class="page-body">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-icon" style="background:#eff4ff;color:var(--accent)"><i class="bi bi-box-seam"></i></div>
+            <div class="stat-label">สินค้าทั้งหมด</div>
+            <div class="stat-value" id="stat-total">0</div>
+            <div class="stat-sub">รายการสินค้า</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="background:var(--warning-bg);color:var(--warning)"><i class="bi bi-exclamation-triangle"></i></div>
+            <div class="stat-label">ใกล้หมดสต๊อก</div>
+            <div class="stat-value" id="stat-low">0</div>
+            <div class="stat-sub">รายการ (≤10 ชิ้น)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="background:var(--danger-bg);color:var(--danger)"><i class="bi bi-x-circle"></i></div>
+            <div class="stat-label">สินค้าหมดสต๊อก</div>
+            <div class="stat-value" id="stat-out">0</div>
+            <div class="stat-sub">รายการ (0 ชิ้น)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="background:var(--success-bg);color:var(--success)"><i class="bi bi-currency-dollar"></i></div>
+            <div class="stat-label">มูลค่าสินค้าคงคลัง</div>
+            <div class="stat-value" id="stat-value" style="font-size:18px">฿0</div>
+            <div class="stat-sub">ราคาต้นทุนรวม</div>
+          </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+          <div class="col-lg-8">
+            <div class="card-box">
+              <div class="section-title">การรับเข้า — เบิกออก (7 วันล่าสุด)</div>
+              <div class="chart-container">
+                <canvas id="movementChart"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="card-box h-100">
+              <div class="section-title">หมวดหมู่สินค้า</div>
+              <div class="chart-container" style="height:190px">
+                <canvas id="categoryChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="section-title mb-0">สินค้าใกล้หมด / หมดสต๊อก</div>
+            <button class="btn-outline-sm" onclick="showPage('products',document.querySelector('[onclick*=products]'))"><i class="bi bi-arrow-right"></i> ดูทั้งหมด</button>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>สินค้า</th><th>SKU</th><th>หมวดหมู่</th><th>คงเหลือ</th><th>สถานะ</th></tr></thead>
+              <tbody id="lowStockTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRODUCTS -->
+      <div class="page" id="page-products">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h2>จัดการสินค้า</h2>
+            <p>เพิ่ม แก้ไข ลบ และค้นหาข้อมูลสินค้า</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn-outline-sm" onclick="exportExcel()"><i class="bi bi-file-earmark-excel"></i> Excel</button>
+            <button class="btn-primary-sm" onclick="openProductModal()"><i class="bi bi-plus"></i> เพิ่มสินค้า</button>
+          </div>
+        </div>
+        <div class="card-box">
+          <div class="filter-bar">
+            <input type="text" placeholder="🔍 ค้นหาชื่อ / SKU..." id="prodSearch" oninput="renderProducts()">
+            <select id="prodCatFilter" onchange="renderProducts()">
+              <option value="">— หมวดหมู่ทั้งหมด —</option>
+            </select>
+            <select id="prodStatusFilter" onchange="renderProducts()">
+              <option value="">— สถานะทั้งหมด —</option>
+              <option value="ok">ปกติ</option>
+              <option value="low">ใกล้หมด</option>
+              <option value="out">หมดสต๊อก</option>
+            </select>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>ชื่อสินค้า</th>
+                  <th>SKU</th>
+                  <th>หมวดหมู่</th>
+                  <th>คงเหลือ</th>
+                  <th>ราคาต้นทุน</th>
+                  <th>ราคาขาย</th>
+                  <th>ตำแหน่ง</th>
+                  <th>สถานะ</th>
+                  <th>จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="productTable"></tbody>
+            </table>
+          </div>
+          <div id="prodEmpty" class="empty-state" style="display:none">
+            <i class="bi bi-box"></i><p>ไม่พบสินค้า</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- STOCK IN -->
+      <div class="page" id="page-stockin">
+        <div class="page-header">
+          <div class="page-header-left"><h2>รับสินค้าเข้า</h2><p>บันทึกการรับสินค้าเข้าคลัง</p></div>
+          <button class="btn-primary-sm" onclick="openStockInModal()"><i class="bi bi-plus"></i> บันทึกรับสินค้า</button>
+        </div>
+        <div class="card-box">
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>วันที่</th><th>SKU</th><th>ชื่อสินค้า</th><th>จำนวน</th><th>ผู้จำหน่าย</th><th>หมายเหตุ</th></tr></thead>
+              <tbody id="stockInTable"></tbody>
+            </table>
+          </div>
+          <div id="stockInEmpty" class="empty-state" style="display:none"><i class="bi bi-inbox"></i><p>ยังไม่มีรายการรับสินค้า</p></div>
+        </div>
+      </div>
+
+      <!-- STOCK OUT -->
+      <div class="page" id="page-stockout">
+        <div class="page-header">
+          <div class="page-header-left"><h2>เบิกสินค้าออก</h2><p>บันทึกการเบิกสินค้าออกจากคลัง</p></div>
+          <button class="btn-primary-sm" onclick="openStockOutModal()"><i class="bi bi-plus"></i> บันทึกเบิกสินค้า</button>
+        </div>
+        <div class="card-box">
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>วันที่</th><th>SKU</th><th>ชื่อสินค้า</th><th>จำนวน</th><th>ผู้เบิก</th><th>หมายเหตุ</th></tr></thead>
+              <tbody id="stockOutTable"></tbody>
+            </table>
+          </div>
+          <div id="stockOutEmpty" class="empty-state" style="display:none"><i class="bi bi-inbox"></i><p>ยังไม่มีรายการเบิกสินค้า</p></div>
+        </div>
+      </div>
+
+      <!-- REPORTS -->
+      <div class="page" id="page-reports">
+        <div class="page-header">
+          <div class="page-header-left"><h2>รายงาน</h2><p>สรุปข้อมูลและส่งออกรายงาน</p></div>
+          <div class="header-actions">
+            <button class="btn-outline-sm" onclick="exportPDF()"><i class="bi bi-file-earmark-pdf"></i> PDF</button>
+            <button class="btn-outline-sm" onclick="exportExcel()"><i class="bi bi-file-earmark-excel"></i> Excel</button>
+          </div>
+        </div>
+        <div class="report-grid">
+          <div class="report-card" onclick="showReportDetail('stock')">
+            <div class="report-icon" style="background:var(--accent-light);color:var(--accent)"><i class="bi bi-clipboard-data"></i></div>
+            <div><h6>รายงานสินค้าคงเหลือ</h6><p>สต๊อกปัจจุบันทุกรายการ</p></div>
+          </div>
+          <div class="report-card" onclick="showReportDetail('low')">
+            <div class="report-icon" style="background:var(--warning-bg);color:var(--warning)"><i class="bi bi-exclamation-circle"></i></div>
+            <div><h6>รายงานสินค้าใกล้หมด</h6><p>สินค้าที่ควรสั่งซื้อเพิ่ม</p></div>
+          </div>
+          <div class="report-card" onclick="showReportDetail('movement')">
+            <div class="report-icon" style="background:var(--success-bg);color:var(--success)"><i class="bi bi-arrow-left-right"></i></div>
+            <div><h6>ประวัติการเคลื่อนไหว</h6><p>รับเข้า — เบิกออกทั้งหมด</p></div>
+          </div>
+        </div>
+        <div class="card-box" id="reportDetail">
+          <div class="section-title">เลือกรายงานด้านบนเพื่อดูข้อมูล</div>
+          <div class="empty-state"><i class="bi bi-bar-chart"></i><p>เลือกประเภทรายงาน</p></div>
+        </div>
+      </div>
+
+      <!-- HISTORY -->
+      <div class="page" id="page-history">
+        <div class="page-header">
+          <div class="page-header-left"><h2>ประวัติการเคลื่อนไหว</h2><p>รายการรับเข้าและเบิกออกทั้งหมด</p></div>
+        </div>
+        <div class="card-box">
+          <div class="filter-bar">
+            <input type="text" placeholder="🔍 ค้นหา..." id="histSearch" oninput="renderHistory()">
+            <select id="histTypeFilter" onchange="renderHistory()">
+              <option value="">— ประเภท —</option>
+              <option value="in">รับเข้า</option>
+              <option value="out">เบิกออก</option>
+            </select>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>วันที่</th><th>ประเภท</th><th>SKU</th><th>ชื่อสินค้า</th><th>จำนวน</th><th>ผู้ดำเนินการ</th><th>หมายเหตุ</th></tr></thead>
+              <tbody id="historyTable"></tbody>
+            </table>
+          </div>
+          <div id="histEmpty" class="empty-state" style="display:none"><i class="bi bi-clock-history"></i><p>ยังไม่มีประวัติ</p></div>
+        </div>
+      </div>
+
+      <!-- USERS -->
+      <div class="page" id="page-users">
+        <div class="page-header">
+          <div class="page-header-left"><h2>ผู้ใช้งาน</h2><p>จัดการบัญชีผู้ใช้งานในระบบ</p></div>
+          <button class="btn-primary-sm" onclick="openUserModal()"><i class="bi bi-plus"></i> เพิ่มผู้ใช้</button>
+        </div>
+        <div class="card-box">
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ชื่อผู้ใช้</th><th>ชื่อ-นามสกุล</th><th>บทบาท</th><th>สถานะ</th><th>เข้าใช้งานล่าสุด</th><th>จัดการ</th></tr></thead>
+              <tbody id="usersTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- page-body -->
+  </main>
+</div><!-- app -->
+
+<!-- MODALS -->
+<!-- Product Modal -->
+<div class="modal-overlay" id="productModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h5 id="productModalTitle">เพิ่มสินค้า</h5>
+      <button class="modal-close" onclick="closeModal('productModal')"><i class="bi bi-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="pId">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label-sm">รหัสสินค้า (SKU)*</label><input class="form-ctrl" id="pSku" placeholder="เช่น PRD-001"></div>
+        <div class="form-group"><label class="form-label-sm">ชื่อสินค้า*</label><input class="form-ctrl" id="pName" placeholder="ชื่อสินค้า"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label-sm">หมวดหมู่*</label>
+          <select class="form-ctrl" id="pCategory">
+            <option value="อิเล็กทรอนิกส์">อิเล็กทรอนิกส์</option>
+            <option value="เครื่องใช้ไฟฟ้า">เครื่องใช้ไฟฟ้า</option>
+            <option value="เฟอร์นิเจอร์">เฟอร์นิเจอร์</option>
+            <option value="เครื่องเขียน">เครื่องเขียน</option>
+            <option value="อาหาร">อาหาร</option>
+            <option value="ของใช้ทั่วไป">ของใช้ทั่วไป</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label-sm">หน่วยนับ</label><input class="form-ctrl" id="pUnit" placeholder="ชิ้น, กล่อง, ชุด"></div>
+      </div>
+      <div class="form-group"><label class="form-label-sm">รายละเอียด</label><textarea class="form-ctrl" id="pDesc" rows="2" placeholder="รายละเอียดสินค้า"></textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label-sm">จำนวนคงเหลือ*</label><input class="form-ctrl" id="pQty" type="number" min="0" placeholder="0"></div>
+        <div class="form-group"><label class="form-label-sm">ตำแหน่งจัดเก็บ</label><input class="form-ctrl" id="pLocation" placeholder="เช่น A-01, B-03"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label-sm">ราคาต้นทุน (฿)</label><input class="form-ctrl" id="pCost" type="number" min="0" placeholder="0.00"></div>
+        <div class="form-group"><label class="form-label-sm">ราคาขาย (฿)</label><input class="form-ctrl" id="pPrice" type="number" min="0" placeholder="0.00"></div>
+      </div>
+      <div class="form-group"><label class="form-label-sm">URL รูปภาพ (ไม่บังคับ)</label><input class="form-ctrl" id="pImage" placeholder="https://..."></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline-sm" onclick="closeModal('productModal')">ยกเลิก</button>
+      <button class="btn-primary-sm" onclick="saveProduct()"><i class="bi bi-check2"></i> บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Stock In Modal -->
+<div class="modal-overlay" id="stockInModal">
+  <div class="modal-box" style="max-width:480px">
+    <div class="modal-header"><h5>รับสินค้าเข้า</h5><button class="modal-close" onclick="closeModal('stockInModal')"><i class="bi bi-x"></i></button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label-sm">สินค้า*</label>
+        <select class="form-ctrl" id="siProduct"></select>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label-sm">จำนวนที่รับ*</label><input class="form-ctrl" id="siQty" type="number" min="1" placeholder="0"></div>
+        <div class="form-group"><label class="form-label-sm">วันที่รับเข้า*</label><input class="form-ctrl" id="siDate" type="date"></div>
+      </div>
+      <div class="form-group"><label class="form-label-sm">ผู้จำหน่าย</label><input class="form-ctrl" id="siSupplier" placeholder="ชื่อผู้จำหน่าย"></div>
+      <div class="form-group"><label class="form-label-sm">หมายเหตุ</label><textarea class="form-ctrl" id="siNote" rows="2" placeholder="หมายเหตุ"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline-sm" onclick="closeModal('stockInModal')">ยกเลิก</button>
+      <button class="btn-primary-sm" onclick="saveStockIn()"><i class="bi bi-check2"></i> บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Stock Out Modal -->
+<div class="modal-overlay" id="stockOutModal">
+  <div class="modal-box" style="max-width:480px">
+    <div class="modal-header"><h5>เบิกสินค้าออก</h5><button class="modal-close" onclick="closeModal('stockOutModal')"><i class="bi bi-x"></i></button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label-sm">สินค้า*</label>
+        <select class="form-ctrl" id="soProduct"></select>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label-sm">จำนวนที่เบิก*</label><input class="form-ctrl" id="soQty" type="number" min="1" placeholder="0"></div>
+        <div class="form-group"><label class="form-label-sm">วันที่เบิก*</label><input class="form-ctrl" id="soDate" type="date"></div>
+      </div>
+      <div class="form-group"><label class="form-label-sm">ผู้เบิก</label><input class="form-ctrl" id="soRequester" placeholder="ชื่อผู้เบิก"></div>
+      <div class="form-group"><label class="form-label-sm">หมายเหตุ</label><textarea class="form-ctrl" id="soNote" rows="2" placeholder="หมายเหตุ"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline-sm" onclick="closeModal('stockOutModal')">ยกเลิก</button>
+      <button class="btn-danger-sm" onclick="saveStockOut()"><i class="bi bi-check2"></i> บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- User Modal -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal-box" style="max-width:420px">
+    <div class="modal-header"><h5>เพิ่มผู้ใช้งาน</h5><button class="modal-close" onclick="closeModal('userModal')"><i class="bi bi-x"></i></button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label-sm">ชื่อผู้ใช้งาน</label><input class="form-ctrl" id="uUsername" placeholder="username"></div>
+      <div class="form-group"><label class="form-label-sm">ชื่อ-นามสกุล</label><input class="form-ctrl" id="uFullname" placeholder="ชื่อ-นามสกุล"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label-sm">บทบาท</label>
+          <select class="form-ctrl" id="uRole"><option value="Admin">Admin</option><option value="Staff">Staff</option></select>
+        </div>
+        <div class="form-group"><label class="form-label-sm">รหัสผ่าน</label><input class="form-ctrl" id="uPass" type="password" placeholder="••••••"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline-sm" onclick="closeModal('userModal')">ยกเลิก</button>
+      <button class="btn-primary-sm" onclick="saveUser()"><i class="bi bi-check2"></i> บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+// ═══════════════════════════════════════════
+// DATA STORE
+// ═══════════════════════════════════════════
+let currentUser = null;
+let products = [
+  { id:1, sku:'PRD-001', name:'คีย์บอร์ด Mechanical', category:'อิเล็กทรอนิกส์', desc:'คีย์บอร์ดกลสำหรับเกม', qty:45, unit:'ชิ้น', cost:1200, price:1890, location:'A-01', image:'', createdAt:'2025-01-10', updatedAt:'2025-05-20' },
+  { id:2, sku:'PRD-002', name:'เมาส์ Wireless', category:'อิเล็กทรอนิกส์', desc:'เมาส์ไร้สายความแม่นยำสูง', qty:8, unit:'ชิ้น', cost:450, price:750, location:'A-02', image:'', createdAt:'2025-01-15', updatedAt:'2025-05-18' },
+  { id:3, sku:'PRD-003', name:'จอมอนิเตอร์ 24"', category:'อิเล็กทรอนิกส์', desc:'จอ Full HD 144Hz', qty:0, unit:'เครื่อง', cost:5500, price:8900, location:'B-01', image:'', createdAt:'2025-02-01', updatedAt:'2025-05-15' },
+  { id:4, sku:'PRD-004', name:'กระดาษ A4 (รีม)', category:'เครื่องเขียน', desc:'กระดาษขาว 80g', qty:120, unit:'รีม', cost:85, price:120, location:'C-01', image:'', createdAt:'2025-02-10', updatedAt:'2025-05-22' },
+  { id:5, sku:'PRD-005', name:'ปากกาลูกลื่น (กล่อง)', category:'เครื่องเขียน', desc:'ปากกาน้ำเงิน 12 ด้าม', qty:6, unit:'กล่อง', cost:48, price:75, location:'C-02', image:'', createdAt:'2025-03-01', updatedAt:'2025-05-10' },
+  { id:6, sku:'PRD-006', name:'เก้าอี้สำนักงาน', category:'เฟอร์นิเจอร์', desc:'เก้าอี้ปรับระดับได้', qty:12, unit:'ตัว', cost:2800, price:4500, location:'D-01', image:'', createdAt:'2025-03-15', updatedAt:'2025-05-01' },
+  { id:7, sku:'PRD-007', name:'หูฟัง Noise Cancel', category:'อิเล็กทรอนิกส์', desc:'หูฟังตัดเสียงรบกวน', qty:3, unit:'ชิ้น', cost:3200, price:4990, location:'A-03', image:'', createdAt:'2025-04-01', updatedAt:'2025-05-25' },
+];
+let movements = [
+  { id:1, type:'in',  productId:1, qty:50, date:'2025-05-01', person:'บริษัท Tech Supply', note:'สั่งซื้อประจำเดือน' },
+  { id:2, type:'out', productId:1, qty:5,  date:'2025-05-05', person:'ฝ่ายไอที', note:'เบิกใช้งาน' },
+  { id:3, type:'in',  productId:4, qty:200, date:'2025-05-10', person:'Office World', note:'' },
+  { id:4, type:'out', productId:4, qty:80, date:'2025-05-12', person:'ฝ่ายธุรการ', note:'เบิกรายเดือน' },
+  { id:5, type:'in',  productId:2, qty:15, date:'2025-05-15', person:'Tech Supply', note:'' },
+  { id:6, type:'out', productId:2, qty:7,  date:'2025-05-18', person:'ฝ่ายออกแบบ', note:'' },
+  { id:7, type:'out', productId:3, qty:2,  date:'2025-05-20', person:'ห้องประชุม A', note:'ติดตั้งห้องประชุม' },
+];
+let users = [
+  { id:1, username:'admin', fullname:'นายสมชาย ใจดี', role:'Admin', active:true, lastLogin:'2025-06-04' },
+  { id:2, username:'staff', fullname:'นางสาวสมหญิง รักงาน', role:'Staff', active:true, lastLogin:'2025-06-03' },
+];
+let nextProdId = 8, nextMoveId = 8, nextUserId = 3;
+let charts = {};
+
+// ═══════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  const found = users.find(x => x.username === u);
+  if (!found || p !== '1234') { showToast('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', 'error'); return; }
+  currentUser = found;
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('userDisplayName').textContent = found.fullname;
+  document.getElementById('userDisplayRole').textContent = found.role === 'Admin' ? 'ผู้ดูแลระบบ' : 'พนักงาน';
+  document.getElementById('avatarInitial').textContent = found.fullname.charAt(0);
+  renderDashboard();
+}
+function doLogout() {
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginPass').value = '';
+}
+document.getElementById('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+// ═══════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if (el) el.classList.add('active');
+  const titles = { dashboard:'แดชบอร์ด', products:'จัดการสินค้า', stockin:'รับสินค้าเข้า', stockout:'เบิกสินค้าออก', reports:'รายงาน', history:'ประวัติการเคลื่อนไหว', users:'ผู้ใช้งาน' };
+  document.getElementById('topbarTitle').textContent = titles[id] || '';
+  closeSidebar();
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'products') { renderProducts(); populateCategoryFilter(); }
+  if (id === 'stockin') renderStockIn();
+  if (id === 'stockout') renderStockOut();
+  if (id === 'history') renderHistory();
+  if (id === 'users') renderUsers();
+}
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+}
+
+// ═══════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════
+function fmtNum(n) { return Number(n).toLocaleString('th-TH'); }
+function fmtMoney(n) { return '฿' + Number(n).toLocaleString('th-TH', {minimumFractionDigits:0}); }
+function fmtDate(d) {
+  if (!d) return '-';
+  const dt = new Date(d);
+  return dt.toLocaleDateString('th-TH', { year:'numeric', month:'short', day:'numeric' });
+}
+function today() { return new Date().toISOString().split('T')[0]; }
+function stockStatus(q) {
+  if (q === 0) return { label:'หมดสต๊อก', cls:'badge-out' };
+  if (q <= 10) return { label:'ใกล้หมด', cls:'badge-low' };
+  return { label:'ปกติ', cls:'badge-ok' };
+}
+function stockBarColor(q) {
+  if (q === 0) return 'var(--danger)';
+  if (q <= 10) return 'var(--warning)';
+  return 'var(--success)';
+}
+function getProduct(id) { return products.find(p => p.id === id); }
+function showToast(msg, type = '') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast-msg ' + type;
+  t.innerHTML = `<i class="bi bi-${type==='success'?'check-circle':type==='error'?'x-circle':'info-circle'}"></i> ${msg}`;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); });
+});
+
+// ═══════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════
+function renderDashboard() {
+  const total = products.length;
+  const low   = products.filter(p => p.qty > 0 && p.qty <= 10).length;
+  const out   = products.filter(p => p.qty === 0).length;
+  const val   = products.reduce((s,p) => s + p.qty * p.cost, 0);
+  document.getElementById('stat-total').textContent = fmtNum(total);
+  document.getElementById('stat-low').textContent   = fmtNum(low);
+  document.getElementById('stat-out').textContent   = fmtNum(out);
+  document.getElementById('stat-value').textContent = fmtMoney(val);
+
+  // Low stock table
+  const tbl = document.getElementById('lowStockTable');
+  const alertItems = products.filter(p => p.qty <= 10);
+  tbl.innerHTML = alertItems.length ? alertItems.map(p => {
+    const st = stockStatus(p.qty);
+    const maxQ = 50;
+    const pct = Math.min(100, (p.qty / maxQ) * 100);
+    return `<tr>
+      <td>${prodThumb(p)} ${p.name}</td>
+      <td class="sku-code">${p.sku}</td>
+      <td>${p.category}</td>
+      <td>
+        <div class="stock-bar-wrap">
+          <span style="min-width:28px">${p.qty}</span>
+          <div class="stock-bar"><div class="stock-bar-fill" style="width:${pct}%;background:${stockBarColor(p.qty)}"></div></div>
+          <span style="font-size:11px;color:var(--text-muted)">${p.unit}</span>
+        </div>
+      </td>
+      <td><span class="badge-status ${st.cls}">${st.label}</span></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px">ไม่มีสินค้าใกล้หมด 🎉</td></tr>';
+
+  renderMovementChart();
+  renderCategoryChart();
+}
+function prodThumb(p) {
+  return p.image
+    ? `<img src="${p.image}" style="width:28px;height:28px;border-radius:4px;object-fit:cover;vertical-align:middle;margin-right:8px;" onerror="this.style.display='none'">`
+    : `<span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:4px;background:var(--bg);font-size:14px;vertical-align:middle;margin-right:8px;">📦</span>`;
+}
+
+function renderMovementChart() {
+  const labels = [];
+  const inData = [], outData = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const ds = d.toISOString().split('T')[0];
+    labels.push(d.toLocaleDateString('th-TH',{day:'numeric',month:'short'}));
+    inData.push( movements.filter(m => m.type==='in'  && m.date===ds).reduce((s,m)=>s+m.qty,0) );
+    outData.push(movements.filter(m => m.type==='out' && m.date===ds).reduce((s,m)=>s+m.qty,0) );
+  }
+  // fill some demo data for chart visibility
+  const demo = [50,0,200,0,0,15,0];
+  const demoOut = [0,5,0,80,0,7,2];
+  const finalIn  = inData.map((v,i)  => v || demo[i]);
+  const finalOut = outData.map((v,i) => v || demoOut[i]);
+
+  if (charts.movement) charts.movement.destroy();
+  const ctx = document.getElementById('movementChart').getContext('2d');
+  charts.movement = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label:'รับเข้า', data:finalIn,  backgroundColor:'rgba(37,99,235,.15)', borderColor:'rgba(37,99,235,.6)', borderWidth:1.5, borderRadius:4 },
+        { label:'เบิกออก', data:finalOut, backgroundColor:'rgba(220,38,38,.1)',  borderColor:'rgba(220,38,38,.5)',  borderWidth:1.5, borderRadius:4 },
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{ font:{size:12,family:'IBM Plex Sans Thai'}, boxWidth:10 } } },
+      scales:{
+        y:{ beginAtZero:true, grid:{color:'rgba(0,0,0,.04)'}, ticks:{font:{size:11}} },
+        x:{ grid:{display:false}, ticks:{font:{size:11}} }
+      }
+    }
+  });
+}
+function renderCategoryChart() {
+  const cats = {};
+  products.forEach(p => { cats[p.category] = (cats[p.category]||0) + 1; });
+  const colors = ['#2563eb','#16a34a','#d97706','#0891b2','#7c3aed','#dc2626'];
+  if (charts.category) charts.category.destroy();
+  const ctx = document.getElementById('categoryChart').getContext('2d');
+  charts.category = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(cats),
+      datasets:[{ data:Object.values(cats), backgroundColor:colors.map(c=>c+'cc'), borderWidth:0 }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ position:'bottom', labels:{ font:{size:11,family:'IBM Plex Sans Thai'}, boxWidth:10, padding:8 } }
+      },
+      cutout:'60%'
+    }
+  });
+}
+
+// ═══════════════════════════════════════════
+// PRODUCTS
+// ═══════════════════════════════════════════
+function populateCategoryFilter() {
+  const sel = document.getElementById('prodCatFilter');
+  const cats = [...new Set(products.map(p => p.category))];
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— หมวดหมู่ทั้งหมด —</option>' + cats.map(c => `<option value="${c}" ${c===cur?'selected':''}>${c}</option>`).join('');
+}
+function renderProducts() {
+  const q      = document.getElementById('prodSearch').value.toLowerCase();
+  const cat    = document.getElementById('prodCatFilter').value;
+  const status = document.getElementById('prodStatusFilter').value;
+  let list = products.filter(p => {
+    const matchQ   = !q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q);
+    const matchCat = !cat || p.category === cat;
+    const matchSt  = !status || (status==='ok' && p.qty>10) || (status==='low' && p.qty>0 && p.qty<=10) || (status==='out' && p.qty===0);
+    return matchQ && matchCat && matchSt;
+  });
+  const tbl = document.getElementById('productTable');
+  const empty = document.getElementById('prodEmpty');
+  if (!list.length) { tbl.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display = 'none';
+  const isAdmin = currentUser?.role === 'Admin';
+  tbl.innerHTML = list.map(p => {
+    const st = stockStatus(p.qty);
+    return `<tr>
+      <td style="width:44px">${prodThumb(p)}</td>
+      <td><div style="font-weight:500">${p.name}</div><div style="font-size:11px;color:var(--text-muted)">${p.desc||''}</div></td>
+      <td class="sku-code">${p.sku}</td>
+      <td><span style="font-size:12px;background:var(--bg);padding:2px 8px;border-radius:20px;border:1px solid var(--border)">${p.category}</span></td>
+      <td>${fmtNum(p.qty)} ${p.unit}</td>
+      <td>${fmtMoney(p.cost)}</td>
+      <td>${fmtMoney(p.price)}</td>
+      <td style="font-size:12px;color:var(--text-secondary)">${p.location||'-'}</td>
+      <td><span class="badge-status ${st.cls}">${st.label}</span></td>
+      <td>
+        <div class="tbl-actions">
+          <button class="tbl-btn" onclick="openProductModal(${p.id})" title="แก้ไข"><i class="bi bi-pencil"></i></button>
+          ${isAdmin ? `<button class="tbl-btn danger" onclick="deleteProduct(${p.id})" title="ลบ"><i class="bi bi-trash"></i></button>` : ''}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function openProductModal(id) {
+  document.getElementById('productModalTitle').textContent = id ? 'แก้ไขสินค้า' : 'เพิ่มสินค้า';
+  if (id) {
+    const p = getProduct(id);
+    document.getElementById('pId').value = p.id;
+    document.getElementById('pSku').value = p.sku;
+    document.getElementById('pName').value = p.name;
+    document.getElementById('pCategory').value = p.category;
+    document.getElementById('pUnit').value = p.unit;
+    document.getElementById('pDesc').value = p.desc;
+    document.getElementById('pQty').value = p.qty;
+    document.getElementById('pLocation').value = p.location;
+    document.getElementById('pCost').value = p.cost;
+    document.getElementById('pPrice').value = p.price;
+    document.getElementById('pImage').value = p.image;
+  } else {
+    ['pId','pSku','pName','pUnit','pDesc','pQty','pLocation','pCost','pPrice','pImage'].forEach(f => document.getElementById(f).value = '');
+    document.getElementById('pCategory').value = 'อิเล็กทรอนิกส์';
+  }
+  openModal('productModal');
+}
+function saveProduct() {
+  const name = document.getElementById('pName').value.trim();
+  const sku  = document.getElementById('pSku').value.trim();
+  const qty  = parseInt(document.getElementById('pQty').value) || 0;
+  if (!name || !sku) { showToast('กรุณากรอก SKU และชื่อสินค้า','error'); return; }
+  const id = document.getElementById('pId').value;
+  const now = today();
+  if (id) {
+    const p = getProduct(parseInt(id));
+    Object.assign(p, { sku, name, category:document.getElementById('pCategory').value, unit:document.getElementById('pUnit').value, desc:document.getElementById('pDesc').value, qty, location:document.getElementById('pLocation').value, cost:parseFloat(document.getElementById('pCost').value)||0, price:parseFloat(document.getElementById('pPrice').value)||0, image:document.getElementById('pImage').value, updatedAt:now });
+    showToast('แก้ไขสินค้าเรียบร้อย ✓','success');
+  } else {
+    products.push({ id:nextProdId++, sku, name, category:document.getElementById('pCategory').value, unit:document.getElementById('pUnit').value||'ชิ้น', desc:document.getElementById('pDesc').value, qty, location:document.getElementById('pLocation').value, cost:parseFloat(document.getElementById('pCost').value)||0, price:parseFloat(document.getElementById('pPrice').value)||0, image:document.getElementById('pImage').value, createdAt:now, updatedAt:now });
+    showToast('เพิ่มสินค้าเรียบร้อย ✓','success');
+  }
+  closeModal('productModal');
+  renderProducts();
+  populateCategoryFilter();
+}
+function deleteProduct(id) {
+  if (!confirm('ยืนยันการลบสินค้านี้?')) return;
+  products = products.filter(p => p.id !== id);
+  renderProducts();
+  showToast('ลบสินค้าเรียบร้อยแล้ว');
+}
+function globalSearchFn(q) {
+  if (!q) return;
+  showPage('products', document.querySelector('[onclick*=products]'));
+  document.getElementById('prodSearch').value = q;
+  renderProducts();
+}
+
+// ═══════════════════════════════════════════
+// STOCK IN / OUT
+// ═══════════════════════════════════════════
+function populateProductSelect(selId, stockCheck) {
+  const sel = document.getElementById(selId);
+  const list = stockCheck ? products.filter(p => p.qty > 0) : products;
+  sel.innerHTML = list.map(p => `<option value="${p.id}">${p.sku} — ${p.name} (คงเหลือ ${p.qty} ${p.unit})</option>`).join('');
+}
+function openStockInModal() {
+  populateProductSelect('siProduct', false);
+  document.getElementById('siDate').value = today();
+  document.getElementById('siQty').value = '';
+  document.getElementById('siSupplier').value = '';
+  document.getElementById('siNote').value = '';
+  openModal('stockInModal');
+}
+function saveStockIn() {
+  const pid = parseInt(document.getElementById('siProduct').value);
+  const qty = parseInt(document.getElementById('siQty').value);
+  if (!qty || qty < 1) { showToast('กรุณากรอกจำนวน','error'); return; }
+  const p = getProduct(pid);
+  p.qty += qty; p.updatedAt = today();
+  movements.push({ id:nextMoveId++, type:'in', productId:pid, qty, date:document.getElementById('siDate').value, person:document.getElementById('siSupplier').value||'-', note:document.getElementById('siNote').value });
+  closeModal('stockInModal');
+  renderStockIn();
+  showToast(`รับ ${p.name} เข้า ${qty} ${p.unit} ✓`,'success');
+}
+function renderStockIn() {
+  const list = movements.filter(m => m.type==='in').sort((a,b) => b.date.localeCompare(a.date));
+  const tbl = document.getElementById('stockInTable');
+  const empty = document.getElementById('stockInEmpty');
+  if (!list.length) { tbl.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  tbl.innerHTML = list.map(m => {
+    const p = getProduct(m.productId);
+    return `<tr><td>${fmtDate(m.date)}</td><td class="sku-code">${p?.sku||'-'}</td><td>${p?.name||'-'}</td><td><span style="color:var(--success);font-weight:500">+${fmtNum(m.qty)}</span></td><td>${m.person}</td><td style="color:var(--text-secondary)">${m.note||'-'}</td></tr>`;
+  }).join('');
+}
+function openStockOutModal() {
+  populateProductSelect('soProduct', true);
+  document.getElementById('soDate').value = today();
+  document.getElementById('soQty').value = '';
+  document.getElementById('soRequester').value = '';
+  document.getElementById('soNote').value = '';
+  openModal('stockOutModal');
+}
+function saveStockOut() {
+  const pid = parseInt(document.getElementById('soProduct').value);
+  const qty = parseInt(document.getElementById('soQty').value);
+  if (!qty || qty < 1) { showToast('กรุณากรอกจำนวน','error'); return; }
+  const p = getProduct(pid);
+  if (qty > p.qty) { showToast(`สินค้าคงเหลือไม่เพียงพอ (มี ${p.qty} ${p.unit})`,'error'); return; }
+  p.qty -= qty; p.updatedAt = today();
+  movements.push({ id:nextMoveId++, type:'out', productId:pid, qty, date:document.getElementById('soDate').value, person:document.getElementById('soRequester').value||'-', note:document.getElementById('soNote').value });
+  closeModal('stockOutModal');
+  renderStockOut();
+  showToast(`เบิก ${p.name} ออก ${qty} ${p.unit} ✓`,'success');
+}
+function renderStockOut() {
+  const list = movements.filter(m => m.type==='out').sort((a,b) => b.date.localeCompare(a.date));
+  const tbl = document.getElementById('stockOutTable');
+  const empty = document.getElementById('stockOutEmpty');
+  if (!list.length) { tbl.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  tbl.innerHTML = list.map(m => {
+    const p = getProduct(m.productId);
+    return `<tr><td>${fmtDate(m.date)}</td><td class="sku-code">${p?.sku||'-'}</td><td>${p?.name||'-'}</td><td><span style="color:var(--danger);font-weight:500">-${fmtNum(m.qty)}</span></td><td>${m.person}</td><td style="color:var(--text-secondary)">${m.note||'-'}</td></tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════════
+function renderHistory() {
+  const q = document.getElementById('histSearch').value.toLowerCase();
+  const t = document.getElementById('histTypeFilter').value;
+  let list = [...movements].sort((a,b) => b.date.localeCompare(a.date)).filter(m => {
+    const p = getProduct(m.productId);
+    const matchQ = !q || p?.name.toLowerCase().includes(q) || p?.sku.toLowerCase().includes(q) || m.person.toLowerCase().includes(q);
+    const matchT = !t || m.type === t;
+    return matchQ && matchT;
+  });
+  const tbl = document.getElementById('historyTable');
+  const empty = document.getElementById('histEmpty');
+  if (!list.length) { tbl.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  tbl.innerHTML = list.map(m => {
+    const p = getProduct(m.productId);
+    const isIn = m.type === 'in';
+    return `<tr>
+      <td>${fmtDate(m.date)}</td>
+      <td><span class="movement-type ${isIn?'mvt-in':'mvt-out'}"><i class="bi bi-arrow-${isIn?'down':'up'}-circle-fill"></i>${isIn?'รับเข้า':'เบิกออก'}</span></td>
+      <td class="sku-code">${p?.sku||'-'}</td>
+      <td>${p?.name||'-'}</td>
+      <td style="color:${isIn?'var(--success)':'var(--danger)'};font-weight:500">${isIn?'+':'-'}${fmtNum(m.qty)}</td>
+      <td>${m.person}</td>
+      <td style="color:var(--text-secondary)">${m.note||'-'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// REPORTS
+// ═══════════════════════════════════════════
+function showReportDetail(type) {
+  const box = document.getElementById('reportDetail');
+  if (type === 'stock') {
+    box.innerHTML = `<div class="section-title">รายงานสินค้าคงเหลือทั้งหมด</div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>SKU</th><th>ชื่อสินค้า</th><th>หมวดหมู่</th><th>คงเหลือ</th><th>หน่วย</th><th>มูลค่า (ทุน)</th><th>สถานะ</th></tr></thead>
+      <tbody>${products.map(p=>{const st=stockStatus(p.qty);return`<tr><td class="sku-code">${p.sku}</td><td>${p.name}</td><td>${p.category}</td><td>${fmtNum(p.qty)}</td><td>${p.unit}</td><td>${fmtMoney(p.qty*p.cost)}</td><td><span class="badge-status ${st.cls}">${st.label}</span></td></tr>`;}).join('')}
+      </tbody>
+    </table></div>`;
+  } else if (type === 'low') {
+    const list = products.filter(p=>p.qty<=10);
+    box.innerHTML = `<div class="section-title">สินค้าที่ควรสั่งซื้อเพิ่ม (คงเหลือ ≤ 10)</div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>SKU</th><th>ชื่อสินค้า</th><th>คงเหลือ</th><th>หน่วย</th><th>ตำแหน่ง</th><th>สถานะ</th></tr></thead>
+      <tbody>${list.length?list.map(p=>{const st=stockStatus(p.qty);return`<tr><td class="sku-code">${p.sku}</td><td>${p.name}</td><td>${fmtNum(p.qty)}</td><td>${p.unit}</td><td>${p.location||'-'}</td><td><span class="badge-status ${st.cls}">${st.label}</span></td></tr>`;}).join(''):'<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">ไม่มีสินค้าใกล้หมด 🎉</td></tr>'}</tbody>
+    </table></div>`;
+  } else {
+    box.innerHTML = `<div class="section-title">ประวัติการเคลื่อนไหวสินค้าทั้งหมด</div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>วันที่</th><th>ประเภท</th><th>สินค้า</th><th>จำนวน</th><th>ผู้ดำเนินการ</th></tr></thead>
+      <tbody>${[...movements].sort((a,b)=>b.date.localeCompare(a.date)).map(m=>{const p=getProduct(m.productId);const isIn=m.type==='in';return`<tr><td>${fmtDate(m.date)}</td><td><span class="movement-type ${isIn?'mvt-in':'mvt-out'}"><i class="bi bi-arrow-${isIn?'down':'up'}-circle-fill"></i>${isIn?'รับเข้า':'เบิกออก'}</span></td><td>${p?.name||'-'}</td><td style="color:${isIn?'var(--success)':'var(--danger)'};font-weight:500">${isIn?'+':'-'}${m.qty}</td><td>${m.person}</td></tr>`;}).join('')}</tbody>
+    </table></div>`;
+  }
+}
+
+// ═══════════════════════════════════════════
+// EXPORT (stub)
+// ═══════════════════════════════════════════
+function exportExcel() {
+  const rows = [['SKU','ชื่อสินค้า','หมวดหมู่','คงเหลือ','หน่วย','ราคาต้นทุน','ราคาขาย','สถานะ']];
+  products.forEach(p => rows.push([p.sku,p.name,p.category,p.qty,p.unit,p.cost,p.price,stockStatus(p.qty).label]));
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const blob = new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'stock_report.csv'; a.click();
+  showToast('ส่งออก Excel เรียบร้อย ✓','success');
+}
+function exportPDF() {
+  window.print();
+  showToast('กำลังเปิด Print Dialog สำหรับ PDF ✓','success');
+}
+
+// ═══════════════════════════════════════════
+// USERS
+// ═══════════════════════════════════════════
+function renderUsers() {
+  const tbl = document.getElementById('usersTable');
+  const isAdmin = currentUser?.role === 'Admin';
+  tbl.innerHTML = users.map(u => `<tr>
+    <td><span style="font-family:var(--font-mono);font-size:13px">${u.username}</span></td>
+    <td>${u.fullname}</td>
+    <td><span class="badge-status ${u.role==='Admin'?'badge-in':'badge-ok'}">${u.role}</span></td>
+    <td><span class="badge-status ${u.active?'badge-ok':'badge-out'}">${u.active?'ใช้งานอยู่':'ปิดการใช้งาน'}</span></td>
+    <td>${fmtDate(u.lastLogin)}</td>
+    <td>
+      <div class="tbl-actions">
+        ${isAdmin && u.id !== currentUser?.id ? `<button class="tbl-btn danger" onclick="toggleUser(${u.id})" title="${u.active?'ปิดการใช้งาน':'เปิดการใช้งาน'}"><i class="bi bi-${u.active?'person-dash':'person-check'}"></i></button>` : ''}
+      </div>
+    </td>
+  </tr>`).join('');
+}
+function openUserModal() { openModal('userModal'); document.getElementById('uUsername').value=''; document.getElementById('uFullname').value=''; document.getElementById('uPass').value=''; }
+function saveUser() {
+  const uname = document.getElementById('uUsername').value.trim();
+  const fname = document.getElementById('uFullname').value.trim();
+  if (!uname || !fname) { showToast('กรุณากรอกข้อมูลให้ครบ','error'); return; }
+  if (users.find(u=>u.username===uname)) { showToast('ชื่อผู้ใช้นี้มีอยู่แล้ว','error'); return; }
+  users.push({ id:nextUserId++, username:uname, fullname:fname, role:document.getElementById('uRole').value, active:true, lastLogin:'-' });
+  closeModal('userModal');
+  renderUsers();
+  showToast('เพิ่มผู้ใช้งานเรียบร้อย ✓','success');
+}
+function toggleUser(id) {
+  const u = users.find(x=>x.id===id);
+  if (u) { u.active = !u.active; renderUsers(); showToast(`${u.active?'เปิด':'ปิด'}การใช้งาน ${u.username} แล้ว`); }
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+// Set today date on load
+document.addEventListener('DOMContentLoaded', () => {
+  ['siDate','soDate'].forEach(id => { const el=document.getElementById(id); if(el) el.value=today(); });
+});
+</script>
+</body>
+</html>
